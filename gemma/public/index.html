@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Ollama Web Chat</title>
+  <style>
+    body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        background: linear-gradient(135deg, #0a1f44, #0d47a1);
+        color: #f5f5f5;
+        perspective: 1000px;
+        overflow-x: hidden;
+    }
+
+    h1 {
+        margin: 4rem 0 2rem 0;
+        font-size: 2.2rem;
+        text-shadow: 0 0 8px rgba(0,0,0,0.5);
+    }
+
+    textarea {
+        width: 60%;
+        max-width: 800px;
+        padding: 0.8rem;
+        font-size: 1rem;
+        border: none;
+        border-radius: 12px;
+        outline: none;
+        resize: vertical;
+        margin-bottom: 1rem;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+    }
+
+    button {
+        background: #1e88e5;
+        border: none;
+        color: white;
+        padding: 0.8rem 3rem;
+        border-radius: 25px;
+        font-size: 1rem;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+
+    button:hover {
+        background: #42a5f5;
+        transform: translateY(-2px);
+    }
+
+    hr {
+        width: 60%;
+        margin: 1rem 0;
+        border: 0;
+        border-top: 1px solid rgba(255,255,255,0.3);
+    }
+
+    #response {
+        width: 75%;
+        max-width: 800px;
+        padding: 1.2rem;
+        background: rgba(255,255,255,0.05);
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        white-space: pre-wrap;
+        word-wrap: break-word;
+        overflow-wrap: break-word;
+        line-height: 25px;
+        font-size: 18px;
+        margin-bottom: 3rem;
+        min-height: 1.5rem;
+    }
+
+    #response strong {
+        font-weight: bold;
+        color: #ffd54f;
+    }
+
+    #response em {
+        font-style: italic;
+        color: #ffab91;
+    }
+
+    #response code {
+        background: rgba(0,0,0,0.6);
+        padding: 2px 6px;
+        border-radius: 6px;
+        font-family: monospace;
+        color: #80cbc4;
+    }
+
+    #response pre code {
+        display: block;
+        padding: 1rem;
+        border-radius: 10px;
+        background: rgba(0,0,0,0.7);
+        overflow-x: auto;
+        color: #e0e0e0;
+    }
+
+    .bold { font-weight: bold; color: #ffd54f; }
+    .code { font-family: monospace; background: rgba(0,0,0,0.6); padding: 2px 6px; border-radius: 6px; color: #80cbc4; }
+
+    .user-settings {
+        display: flex;
+        position: fixed;
+        top: 2rem;
+        left: 2rem;
+        padding: 1rem;
+        font-size: 32px;
+        color: #fff;
+        background-color: #185183;
+        box-shadow: 0px 0px 20px #000;
+        border-radius: 0.2rem;
+        border: none;
+        box-sizing: border-box;
+        aspect-ratio: 1 / 1;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .user-settings:hover {
+        background-color: #22649d;
+        transition: 0.3s all ease-out;
+    }
+
+    .menu {
+        display: flex;
+        flex-direction: column;
+        width: 30vw;
+        height: 50vh;
+        background-color: #153653;
+        box-shadow: 0px 0px 20px #000000b3;
+        justify-content: start;
+        padding: 1rem;
+        border-radius: 0.3rem;
+        align-items: center;
+        position: relative;
+        transform: scale(0) perspective(1000px) rotateX(60deg);
+        transform-origin: top center;
+        transition: 0.5s all ease-out;
+    }
+
+    .menu-overlay {
+        z-index: 10;
+        background-color: rgba(0,0,0,0);
+        opacity: 0;
+        display: flex;
+        visibility: hidden;
+        position: fixed;
+        width: 100vw;
+        height: 100vh;
+        justify-content: center;
+        align-items: center;
+        transition: 0.5s all ease-out;
+    }
+
+    .menu-overlay.active {
+        opacity: 1;
+        visibility: visible;
+        background-color: rgba(0,0,0,0.5);
+    }
+    
+    .menu-overlay.active .menu {
+        transform: scale(1) rotateX(0deg);
+    }
+
+    .gemmapfp {
+        width: 150px;
+        height: 150px;
+        margin: 3rem;
+        object-fit: cover; 
+        display: block;
+        border-radius: 50%;
+        filter: drop-shadow(0 0 15px rgba(0, 140, 255, 0.8));
+        animation: glowPulse 2.5s infinite alternate ease-in-out;
+    }
+
+    @keyframes glowPulse {
+        from {
+            filter: drop-shadow(0 0 10px rgba(0, 140, 255, 0.5));
+            transform: scale(1.0);
+        }
+        to {
+            filter: drop-shadow(0 0 25px rgba(0, 180, 255, 1));
+            transform: scale(1.05);
+        }
+    }
+
+    .menu button {
+        position: absolute;
+        top: 0;
+        right: 0;
+        padding: 0.5rem;
+        aspect-ratio: 1 / 1;
+        background-color: transparent;
+        font-size: 28px;
+        width: 3rem;
+        height: 3rem;
+        box-shadow: none;
+        border-radius: 0 0.3rem 0 0.3rem;
+    }
+
+    .menu button:hover {
+        background-color: red;
+    }
+
+    .ps {
+        font-style: italic;
+        color: #b5b5b5;
+        font-size: 16px;
+        margin-bottom: 0;
+    }
+    
+    .ps + .ps {
+        margin-top: 0.2rem;
+    }
+
+    .buttoncontainer {
+        display: flex;
+        flex-direction: row;
+        gap: 2rem;
+    }
+
+    .buttoncontainer button:nth-last-child(1) {
+        background-color: rgb(182, 39, 39);
+    }
+
+  </style>
+</head>
+<body>
+    <div class="menu-overlay">
+        <div class="menu">
+            <button onclick="closeMenu();">×</button>
+            <h2>User settings</h2>
+            <label for="tempinput">Temperature</label>
+            <input type="number" placeholder="0.7" id="tempinput">
+            <label for="top_k">Top_k</label>
+            <input type="number" placeholder="50" id="top_k">
+            <label for="top_p">Top_p</label>
+            <input type="number" placeholder="0.95" id="top_p">
+        </div>
+    </div>
+    <button class="user-settings" onclick="openMenu();">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" width="32" height="32"><path fill="#fff" d="M256.5 72C322.8 72 376.5 125.7 376.5 192C376.5 258.3 322.8 312 256.5 312C190.2 312 136.5 258.3 136.5 192C136.5 125.7 190.2 72 256.5 72zM226.7 368L286.1 368L287.6 368C274.7 394.8 279.8 426.2 299.1 447.5C278.9 469.8 274.3 503.3 289.7 530.9L312.2 571.3C313.1 572.9 314.1 574.5 315.1 576L78.1 576C61.7 576 48.4 562.7 48.4 546.3C48.4 447.8 128.2 368 226.7 368zM432.6 311.6C432.6 298.3 443.3 287.6 456.6 287.6L504.6 287.6C517.9 287.6 528.6 298.3 528.6 311.6L528.6 317.7C528.6 336.6 552.7 350.5 569.1 341.1L574.1 338.2C585.7 331.5 600.6 335.6 607.1 347.3L629.5 387.5C635.7 398.7 632.1 412.7 621.3 419.5L616.6 422.4C600.4 432.5 600.4 462.3 616.6 472.5L621.2 475.4C632 482.2 635.7 496.2 629.5 507.4L607 547.8C600.5 559.5 585.6 563.7 574 556.9L569.1 554C552.7 544.5 528.6 558.5 528.6 577.4L528.6 583.5C528.6 596.8 517.9 607.5 504.6 607.5L456.6 607.5C443.3 607.5 432.6 596.8 432.6 583.5L432.6 577.6C432.6 558.6 408.4 544.6 391.9 554.1L387.1 556.9C375.5 563.6 360.7 559.5 354.1 547.8L331.5 507.4C325.3 496.2 328.9 482.1 339.8 475.3L344.2 472.6C360.5 462.5 360.5 432.5 344.2 422.4L339.7 419.6C328.8 412.8 325.2 398.7 331.4 387.5L353.9 347.2C360.4 335.5 375.3 331.4 386.8 338.1L391.6 340.9C408.1 350.4 432.3 336.4 432.3 317.4L432.3 311.5zM532.5 447.8C532.5 419.1 509.2 395.8 480.5 395.8C451.8 395.8 428.5 419.1 428.5 447.8C428.5 476.5 451.8 499.8 480.5 499.8C509.2 499.8 532.5 476.5 532.5 447.8z"/></svg>
+    </button>
+    <img src="gemma_pfp.png" alt="" class="gemmapfp">
+    <textarea id="prompt" rows="3"></textarea>
+    <div class="buttoncontainer">
+        <button onclick="sendPrompt()">Send</button>
+        <button onclick="stopGen()">Stop</button>
+    </div>
+    <p class="ps">May respond with outdated information.</p>
+    <p class="ps">Prone to hallucination. Dont trust with important tasks.</p>
+    <hr>
+    <div id="response"></div>
+    <script src="client.js"></script>
+</body>
+</html>
